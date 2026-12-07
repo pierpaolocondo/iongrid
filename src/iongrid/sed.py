@@ -79,5 +79,26 @@ def agn_sed(energy, t_ir, alpha_uv, lowcut_x, highcut_x):
     return table(sed, axes=("log_t_bb", "alpha_ox", "gamma_x"))
 
 
+def broken_sed(energy, e_break=(0.010, 0.300), e_range=(1e-3, 40.0)):
+    """Double broken power law in photon indices, N(E) ~ E^-Gamma (energies in keV).
+
+    Gamma_optuv below e_break[0], Gamma_uvx between the breaks, and Gamma_x above e_break[1]. 
+    The spectrum is continuous at both breaks and exactly zero outside e_range. Free axes: gamma_optuv, gamma_uvx, gamma_x.
+    """
+    e1, e2 = e_break
+    e_min, e_max = e_range
+    if not 0 < e_min < e1 < e2 < e_max:
+        raise ValueError("Need 0 < e_range[0] < e_break[0] < e_break[1] < e_range[1]")
+    def sed(gamma_optuv, gamma_uvx, gamma_x):
+        e = energy
+        # Relative photons/keV, normalized to 1 at the first break (10 eV).
+        n = np.where(e < e1, (e / e1) ** -gamma_optuv,
+            np.where(e < e2, (e / e1) ** -gamma_uvx,
+            (e2 / e1) ** -gamma_uvx * (e / e2) ** -gamma_x))
+        n = np.where((e >= e_min) & (e <= e_max), n, 0.0)
+        return np.array([e, n])
+    return table(sed, axes=("gamma_optuv", "gamma_uvx", "gamma_x"))
+
+
 def native_file(source):
     return isinstance(source, (str, Path))
