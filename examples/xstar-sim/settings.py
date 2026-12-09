@@ -13,23 +13,23 @@ ENGINE = "xstar"
 EXECUTABLE = "/data-fast/dragon/software/heasoft-6.36/x86_64-pc-linux-gnu-libc2.39/bin/xstar"
 TEMPLATE = ROOT / "xstar.par"
 
-# Fixed SED parameters (logtbb, alpha_ox, gamma_x are varied below):
+# Fixed SED parameters (alpha_ox and gamma_x are varied below):
 ENERGY = np.logspace(-4, 3, 1000)   # keV (0.1 eV to 1 MeV)
-T_IR = (0.01 * u.Ry).to(u.K, equivalencies=u.temperature_energy()).value   # 0.01 Ry -> ~1578.88 K
-LOWCUT_X = (10 * u.Ry).to(u.keV).value                                     # 10 Ry -> ~0.136057 keV
-SED = agn_sed(energy=ENERGY, t_ir=T_IR, alpha_uv=-0.5, lowcut_x=LOWCUT_X, highcut_x=150.0)
+T_IR = (0.01 * u.Ry).to(u.K, equivalencies=u.temperature_energy()).value   # 0.01 Ry ~ 0.136 eV ~ 1578.88 K
+T_BB = (1 * u.Ry).to(u.K, equivalencies=u.temperature_energy()).value      # 1 Ry ~ 13.6 eV ~ 1.58 × 10⁵ K                                                        # 
+LOWCUT_X = (10 * u.Ry).to(u.keV).value                                     # 10 Ry ~ 0.136 keV
+SED = agn_sed(energy=ENERGY, t_bb=T_BB, t_ir=T_IR, alpha_uv=-0.5, lowcut_x=LOWCUT_X, highcut_x=150.0)
 
 # Sampling:
-SAMPLING = "lhs"       # "lhs", "sobol" or "cartesian"
+SAMPLING = "sobol"       # "sobol", "lhs", or "cartesian"
 
 if SAMPLING == "cartesian":
     PARAMS = cartesian(
-        log_t_bb=[4.5, 5.0, 5.5],
-        alpha_ox=[-2.2, -1.5, -0.8],
+        alpha_ox=[-2.2, -1.6, -1.0],
         gamma_x=[1.4, 2.0, 2.6],
         alphaabund=[1/3, 1.0, 3.0],
         feabund=[1/3, 1.0, 3.0],
-        nifeabund=[0.63, 1.0, 1.58],
+        nifeabund=[0.5, 1.25, 2.0],
         lognh=[20.0, 22.5, 25.0],
         logxi=[2.0, 4.5, 7.0],
         vturb=[50.0, 1000.0, 10000.0],
@@ -39,8 +39,7 @@ elif SAMPLING in ("lhs", "sobol"):
     # Full parameter space. Every population is sampled inside these bounds:
     BOUNDS = {
         # SED:
-        "log_t_bb":   (4.5, 5.5),
-        "alpha_ox":   (-2.2, -0.8),
+        "alpha_ox":   (-2.2, -1.0),
         "gamma_x":    (1.4, 2.6),
         # Abundances:
         "alphaabund": (1/3, 3.0),
@@ -57,7 +56,7 @@ elif SAMPLING in ("lhs", "sobol"):
     # "bounds" only lists the parameters whose range is narrowed for that population.
     # With "sobol", every "samples" must be a power of two.
     POPULATIONS = [
-        # Anchors: 18 points, each parameter at its min and max at least once.
+        # Anchors: each parameter at its min and max at least once.
         dict(samples=2 * len(BOUNDS), seed=1, anchors=True, method="lhs"),
         # Main populations:
         dict(samples=2**14, seed=12345),                                   # whole space
