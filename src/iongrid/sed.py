@@ -57,26 +57,28 @@ def spectrum(source):
     return energy, photons
 
 
-def agn_sed(energy, t_ir, alpha_uv, lowcut_x, highcut_x):
+def agn_sed(energy, t_bb, t_ir, alpha_uv=-0.5, lowcut_x=0.05, highcut_x=200.0):
     """Big blue bump + X-ray power law. Free axes: log_t_bb, alpha_ox, gamma_x."""
     # Constants:
     K_BOLTZ = const.k_B.to(u.keV / u.K).value                            # Boltzmann constant (keV / K)
     E_2500A = (2500 * u.AA).to(u.keV, equivalencies=u.spectral()).value  # Energy (keV) of 2500 Å, ~0.00496 keV
     E_2KEV = 2.0                                                         # Energy (keV) of the X-ray anchor
-    def sed(log_t_bb, alpha_ox, gamma_x):
+    kt_ir = K_BOLTZ * t_ir                 # IR cutoff                            
+    kt_bb = K_BOLTZ * t_bb                 # BB high-energy cut-off
+    def bbb(x):
+        return x**alpha_uv * np.exp(-x / kt_bb) * np.exp(-kt_ir / x)
+    def pl(x, gamma_x):                    # power-law shape, = 1 at 2 keV
+        return ((x / E_2KEV) ** (1.0 - gamma_x) * np.exp(-(x - E_2KEV) / highcut_x) * np.exp(-lowcut_x / x + lowcut_x / E_2KEV))
+    def sed(alpha_ox, gamma_x):
         e = energy
-        # Big blue bump:
-        def bbb(x):
-            return x**alpha_uv * np.exp(-x / (K_BOLTZ * 10**log_t_bb)) * np.exp(-(K_BOLTZ * t_ir) / x)
-        # Flux at 2 keV:
-        f_2kev = bbb(E_2500A) * (E_2KEV / E_2500A) ** alpha_ox
-        # Shape of X-ray powerlaw:
-        shape = (e / E_2KEV) ** (1.0 - gamma_x) * np.exp(-(e - E_2KEV) / highcut_x)
-        # Re-scale X-ray powerlaw shape w/ flux at 2 keV and add low-energy cut-off:
-        xray = f_2kev * shape * np.exp(-lowcut_x / e + lowcut_x / E_2KEV)
-        # table() wants photons/keV, so divide F_freq by E:
-        return np.array([e, (bbb(e) + xray) / e])   
-    return table(sed, axes=("log_t_bb", "alpha_ox", "gamma_x"))
+        r = (E_2KEV / E_2500A) ** alpha_ox
+        num = r * bbb(E_2500A) - bbb(E_2KEV)
+        den = pl(E_2KEV, gamma_x) - r * pl(E_2500A, gamma_x)
+        if den <= 0 or num <= 0:
+            raise ValueError(f"alpha_ox={alpha_ox}, gamma_x={gamma_x} unreachable with lowcut_x={lowcut_x}")          # alpha_ox unreachable for this lowcut
+        a_x = num / den
+        return np.array([e, (bbb(e) + a_x * pl(e, gamma_x)) / e])
+    return table(sed, axes=("alpha_ox", "gamma_x"))
 
 
 def broken_sed(energy, e_break=(0.010, 0.300), e_range=(1e-3, 40.0)):
