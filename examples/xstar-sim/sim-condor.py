@@ -5,6 +5,7 @@ sys.dont_write_bytecode = True
 
 import settings
 from iongrid import Grid, condor
+from iongrid.grid import _coordinates, _key
 
 ACTION = "write"  # "write" or "refresh".
 
@@ -24,6 +25,13 @@ requirements = (OpSysMajorVer == 24)
 if ACTION == "write":
     if (settings.ROOT / "manifest.csv").is_file():
         grid = Grid.open(settings.ROOT)
+        # Every existing point must still be defined by settings.py (nested Sobol stages), otherwise bounds, seeds or versions changed and nothing is added:
+        existing = {_key(_coordinates(row)) for row in grid._read()}
+        wanted = {_key({k: float(v) or 0.0 for k, v in row.items()}) for row in settings.PARAMS}
+        if not existing <= wanted:
+            raise SystemExit(f"{len(existing - wanted)} existing points are not in settings.py: bounds, seeds or "
+                             "versions changed since the campaign was created. Nothing was added.")
+        grid.extend(settings.PARAMS, sed=settings.SED)   # adds only the new points
 
     else:
         grid = Grid.create(settings.ROOT,
@@ -31,7 +39,7 @@ if ACTION == "write":
                            template=settings.TEMPLATE,
                            params=settings.PARAMS,
                            sed=settings.SED)
-        
+    print(grid.status())
     submit = condor.write(grid,
                           batch=BATCH,
                           text=DIRECTIVES,
