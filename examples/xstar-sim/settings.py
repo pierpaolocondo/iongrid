@@ -14,7 +14,7 @@ EXECUTABLE = "/data-fast/dragon/software/heasoft-6.37/x86_64-pc-linux-gnu-libc2.
 TEMPLATE = ROOT / "xstar.par"
 
 # Fixed SED parameters (alpha_ox and gamma_x are varied below):
-ENERGY = np.logspace(-4, 3, 1000)   # keV (0.1 eV to 1 MeV)
+ENERGY = np.logspace(-4, 3, 1000)                                          # keV (0.1 eV to 1 MeV)
 T_IR = (0.01 * u.Ry).to(u.K, equivalencies=u.temperature_energy()).value   # 0.01 Ry ~ 0.136 eV ~ 1578.88 K
 T_BB = (1 * u.Ry).to(u.K, equivalencies=u.temperature_energy()).value      # 1 Ry ~ 13.6 eV ~ 1.58 × 10⁵ K
 LOWCUT_X = 0.05                                                            # 0.05 keV = 50 eV
@@ -33,7 +33,7 @@ if SAMPLING == "cartesian":
         nifeabund=[0.5, 1.25, 2.0],
         lognh=[19.0, 22.5, 25.0],
         logxi=[0.0, 4.0, 8.0],
-        vturb=[10.0, 5000.0, 15000.0],
+        vturb=[50.0, 5000.0, 10000.0],
     )
 
 elif SAMPLING in ("lhs", "sobol"):
@@ -45,7 +45,7 @@ elif SAMPLING in ("lhs", "sobol"):
         # Slab (not abundances):
         "lognh":      (19.0, 25.0),
         "logxi":      (0.0, 8.0),
-        "vturb":      (10.0, 15000.0),
+        "vturb":      (50.0, 10000.0),
     }
     LOG_SAMPLED = ("vturb",)
 
