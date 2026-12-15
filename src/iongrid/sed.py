@@ -57,8 +57,8 @@ def spectrum(source):
     return energy, photons
 
 
-def agn_sed(energy, t_bb, t_ir, alpha_uv=-0.5, lowcut_x=0.05, highcut_x=200.0):
-    """Big blue bump + X-ray power law. Free axes: log_t_bb, alpha_ox, gamma_x."""
+def agn_sed(energy, t_bb, t_ir, alpha_uv=-0.5, lowcut_x=0.05, highcut_x=100.0):
+    """Big blue bump + X-ray power law. Free axes: alpha_ox, gamma_x."""
     # Constants:
     K_BOLTZ = const.k_B.to(u.keV / u.K).value                            # Boltzmann constant (keV / K)
     E_2500A = (2500 * u.AA).to(u.keV, equivalencies=u.spectral()).value  # Energy (keV) of 2500 Å, ~0.00496 keV
