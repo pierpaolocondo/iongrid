@@ -7,6 +7,11 @@ from iongrid.sed import native, table, agn_sed
 
 import numpy as np
 import astropy.units as u
+import scipy, astropy
+
+VERSIONS = ("1.18.1", "2.5.4", "8.0.2")   # scipy, numpy, astropy
+assert (scipy.__version__, np.__version__, astropy.__version__) == VERSIONS, \
+    f"Need scipy/numpy/astropy {VERSIONS}, got {(scipy.__version__, np.__version__, astropy.__version__)}"
 
 ROOT = Path(__file__).resolve().parent
 ENGINE = "xstar"
@@ -23,6 +28,7 @@ SED = agn_sed(energy=ENERGY, t_bb=T_BB, t_ir=T_IR, alpha_uv=-0.5, lowcut_x=LOWCU
 
 # Sampling:
 SAMPLING = "sobol"       # "sobol", "lhs", or "cartesian"
+SOBOL_EXPONENT = 14      # main Sobol population has 2**SOBOL_EXPONENT points
 
 if SAMPLING == "cartesian":
     PARAMS = cartesian(
@@ -56,7 +62,7 @@ elif SAMPLING in ("lhs", "sobol"):
         # Anchors: each parameter at its min and max at least once.
         dict(samples=2 * len(BOUNDS), seed=1, anchors=True, method="lhs"),
         # Main population:
-        dict(samples=2**14, seed=12345),                                   # whole space
+        dict(samples=2**SOBOL_EXPONENT, seed=12345),                                   # whole space
         ]
 
     PARAMS = []
@@ -73,6 +79,6 @@ else:
     raise ValueError("SAMPLING must be 'lhs', 'sobol' or 'cartesian'")
 
 # Cleaning spectra:
-CLEAN = "clean"  # "raw", "clean", or "both".
+CLEAN = "both"  # "raw", "clean", or "both".
 EPS_T = 1e-5
 EPS_E = 1e-5
